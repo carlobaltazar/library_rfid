@@ -23,17 +23,22 @@ if ($uri === '' || $uri === false) {
 $protected_routes = [
     "/"                 => "controllers/index.php",
     "/students"         => "controllers/students.php",
+    "/students/api"     => "controllers/students_api.php",
     "/logs"             => "controllers/logs.php",
+    "/logs/api"         => "controllers/logs_api.php",
     "/logs/summary"     => "controllers/logs_summary.php",
-    "/logs/summary-print"=> "controllers/logs_summary_print.php",
-    "/logs/print"       => "controllers/logs_print.php",
+    "/logs/summary-print"=> "controllers/logs_summary_print.php",    "/logs/print"       => "controllers/logs_print.php",
     "/audit-logs"       => "controllers/audit_logs.php",
+    "/audit-logs/api"   => "controllers/audit_api.php",
+    "/audit/print"      => "controllers/audit_print.php",
     "/departments"      => "controllers/departments.php",
+    "/dashboard/print"  => "controllers/dashboard_print.php",
     "/courses"          => "controllers/courses.php",
+    "/students/print"   => "controllers/students_print.php",
     "/import-students"  => "controllers/import_students.php",
     "/import-students/sacarias" => "controllers/import_sacarias.php",
     "/import-students/sarias"   => "controllers/import_sarias.php",
-    "/import-students/debug"    => "controllers/import_sacarias_debug.php"
+    "/analytics"        => "controllers/analytics.php"
 ];
 
 // Define public routes (no auth required)

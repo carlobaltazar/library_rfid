@@ -146,6 +146,23 @@ $latestLogs = $db->query("
     LIMIT 5
 ")->fetchAll();
 
+// Session Duration Analytics
+require_once __DIR__ . '/../core/SessionAnalytics.php';
+$sessionAnalytics = new \Core\SessionAnalytics($db);
+
+// Average session durations
+$avgSessionToday = $sessionAnalytics->getAverageSessionDuration('today');
+$avgSessionWeek = $sessionAnalytics->getAverageSessionDuration('week');
+$avgSessionMonth = $sessionAnalytics->getAverageSessionDuration('month');
+
+// Top students by study hours (past 7 days)
+$topStudentsByHours = $sessionAnalytics->getTopStudentsByHours(5,
+    date('Y-m-d', strtotime('-7 days')), date('Y-m-d'));
+
+// Session stats by department (past 30 days)
+$sessionsByDepartment = $sessionAnalytics->getSessionStatsByDepartment(
+    date('Y-m-d', strtotime('-30 days')), date('Y-m-d'));
+
 // Prepare data
 $data = [
     'totalStudents' => $totalStudents['count'],
@@ -170,7 +187,14 @@ $data = [
     'peakHourCount'    => $peakHourCount,
     'peakDay'          => $peakDay,
     'peakDayCount'     => $peakDayCount,
-    'latestLogs'       => $latestLogs
+    'latestLogs'       => $latestLogs,
+    'sessionStats'     => [
+        'avgToday' => $avgSessionToday,
+        'avgWeek' => $avgSessionWeek,
+        'avgMonth' => $avgSessionMonth,
+        'topStudentsByHours' => $topStudentsByHours,
+        'sessionsByDepartment' => $sessionsByDepartment
+    ]
 ];
 
 $title = "Dashboard";

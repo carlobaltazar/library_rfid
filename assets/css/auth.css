@@ -1,106 +1,324 @@
 /*------------------------------------------------------------------
-* Bootstrap Simple Admin Template
-* Version: 3.0
-* Author: Alexis Luna
-* Website: https://github.com/alexis-luna/bootstrap-simple-admin-template
+* ISU Library - Authentication Pages
+* Modern Minimal Design with ISU Brand Colors
 -------------------------------------------------------------------*/
 
 /*------------------------------------------------------------------
-[Table of contents]
-
-1. Body / #body
-2. Contents / #auth-content
-3. Cards / .card
-4. Miscellaneous
-5. Adjustments to dafault behaviors
--------------------------------------------------------------------*/
-
-/*------------------------------------------------------------------
-[1. Body / #body]
+[1. Body]
 */
 body {
-    background: #f1f1f1;
+    font-family: var(--font-family-base);
+    background: linear-gradient(135deg, var(--isu-primary) 0%, var(--isu-primary-dark) 100%);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
+/*------------------------------------------------------------------
+[2. Wrapper]
+*/
 .wrapper {
     position: relative;
-    display: -webkit-box;
-    display: -ms-flexbox;
     display: flex;
-    -webkit-box-align: center;
-    -ms-flex-align: center;
     align-items: center;
-    -webkit-box-pack: center;
-    -ms-flex-pack: center;
     justify-content: center;
     overflow: hidden;
     min-width: 100%;
     min-height: 100vh;
+    padding: var(--space-4);
+}
+
+/* Background decoration */
+.wrapper::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -50%;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+    pointer-events: none;
+}
+
+.wrapper::after {
+    content: '';
+    position: absolute;
+    bottom: -30%;
+    left: -30%;
+    width: 60%;
+    height: 60%;
+    background: radial-gradient(circle, rgba(255,204,41,0.1) 0%, transparent 70%);
+    pointer-events: none;
 }
 
 /*------------------------------------------------------------------
-[2. Contents / #auth-content]
+[3. Auth Content Container]
 */
 .auth-content {
     position: relative;
-    width: 480px;
-    padding: 15px;
+    width: 100%;
+    max-width: 420px;
     z-index: 5;
 }
 
 /*------------------------------------------------------------------
-[3. Cards / .card]
+[4. Card Styles]
 */
 .auth-content .card {
     margin-bottom: 0;
-    -webkit-box-shadow: 0 1px 20px 0 rgba(69, 90, 100, 0.08);
-    box-shadow: 0 1px 20px 0 rgba(69, 90, 100, 0.08);
+    background: var(--white);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-2xl);
     border: none;
-    -webkit-transition: all 0.5s ease-in-out;
-    transition: all 0.5s ease-in-out;
+    overflow: hidden;
+    transition: transform var(--transition-slow), box-shadow var(--transition-slow);
+}
+
+.auth-content .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.25);
 }
 
 .auth-content .card .card-block,
 .auth-content .card .card-body {
-    padding: 30px 25px;
+    padding: var(--space-10);
+}
+
+@media (max-width: 480px) {
+    .auth-content .card .card-block,
+    .auth-content .card .card-body {
+        padding: var(--space-6);
+    }
+}
+
+/*------------------------------------------------------------------
+[5. Brand Logo]
+*/
+.auth-content .brand {
+    display: block;
+    max-width: 80px;
+    height: auto;
+    margin: 0 auto var(--space-4);
+}
+
+.auth-content .brand-title {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    color: var(--isu-primary);
+    margin-bottom: var(--space-1);
+}
+
+.auth-content .brand-subtitle {
+    font-size: var(--font-size-sm);
+    color: var(--gray-500);
+    margin-bottom: var(--space-6);
+}
+
+/*------------------------------------------------------------------
+[6. Headings]
+*/
+.auth-content h6 {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+    color: var(--gray-800);
+    margin-bottom: var(--space-6);
+}
+
+.auth-content h6.text-muted {
+    color: var(--gray-600) !important;
+    font-weight: var(--font-weight-normal);
+    font-size: var(--font-size-base);
+}
+
+/*------------------------------------------------------------------
+[7. Form Controls]
+*/
+.auth-content .form-label {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--gray-700);
+    margin-bottom: var(--space-2);
 }
 
 .auth-content .form-control {
-    background: #f4f7fa;
-    min-height: 42px;
-    line-height: 42px;
-    font-size: 14px;
-    padding: 10px 15px;
-    height: 42px;
+    background: var(--gray-50);
+    border: 2px solid var(--gray-200);
+    border-radius: var(--radius-md);
+    min-height: 48px;
+    line-height: 1.5;
+    font-size: var(--font-size-sm);
+    padding: var(--space-3) var(--space-4);
+    transition: all var(--transition-fast);
+    color: var(--gray-800);
+}
+
+.auth-content .form-control:focus {
+    background: var(--white);
+    border-color: var(--isu-primary);
+    box-shadow: 0 0 0 4px rgba(47, 92, 59, 0.1);
+    outline: none;
+}
+
+.auth-content .form-control::placeholder {
+    color: var(--gray-400);
 }
 
 /*------------------------------------------------------------------
-[4. Miscellaneous]
+[8. Buttons]
+*/
+.auth-content .btn {
+    font-family: var(--font-family-base);
+    padding: var(--space-3) var(--space-6);
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    margin-bottom: 0;
+    margin-right: 0;
+    transition: all var(--transition-fast);
+    min-height: 48px;
+}
+
+.auth-content .btn-primary {
+    background: var(--isu-primary);
+    border: none;
+    color: var(--white);
+    width: 100%;
+}
+
+.auth-content .btn-primary:hover,
+.auth-content .btn-primary:focus {
+    background: var(--isu-primary-dark);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
+}
+
+.auth-content .btn-primary:active {
+    transform: translateY(0);
+}
+
+/*------------------------------------------------------------------
+[9. Links]
+*/
+.wrapper a,
+.wrapper p > a {
+    color: var(--isu-primary);
+    font-weight: var(--font-weight-semibold);
+    text-decoration: none;
+    transition: color var(--transition-fast);
+}
+
+.wrapper a:hover,
+.wrapper p > a:hover {
+    color: var(--isu-primary-dark);
+    text-decoration: underline;
+}
+
+/*------------------------------------------------------------------
+[10. Alerts]
+*/
+.auth-content .alert {
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-sm);
+    padding: var(--space-3) var(--space-4);
+    margin-bottom: var(--space-4);
+}
+
+.auth-content .alert-danger {
+    background: var(--danger-light);
+    border: none;
+    border-left: 4px solid var(--danger);
+    color: var(--gray-800);
+}
+
+.auth-content .alert-danger ul {
+    padding-left: var(--space-4);
+    margin-bottom: 0;
+}
+
+.auth-content .alert-danger li {
+    margin-bottom: var(--space-1);
+}
+
+.auth-content .alert-danger li:last-child {
+    margin-bottom: 0;
+}
+
+.auth-content .alert-success {
+    background: var(--success-light);
+    border: none;
+    border-left: 4px solid var(--success);
+    color: var(--gray-800);
+}
+
+/*------------------------------------------------------------------
+[11. Text Helpers]
+*/
+.auth-content p.text-muted {
+    font-size: var(--font-size-sm);
+    color: var(--gray-500);
+}
+
+/*------------------------------------------------------------------
+[12. Shadow Utility]
 */
 .shadow-2 {
-    -webkit-box-shadow: 0 10px 18px 0 rgba(62, 57, 107, 0.2);
-    box-shadow: 0 10px 18px 0 rgba(62, 57, 107, 0.2);
-}
-
-p.text-muted {
-    font-size: 13px;
+    box-shadow: var(--shadow-md);
 }
 
 /*------------------------------------------------------------------
-[5. Adjustments to dafault behaviors]
+[13. Divider]
 */
-.btn {
-    padding: 10px 20px;
-    border-radius: 0.25rem;
-    font-size: 14px;
-    margin-bottom: 5px;
-    margin-right: 10px;
-    -webkit-transition: all 0.3s ease-in-out;
-    transition: all 0.3s ease-in-out;
+.auth-content .divider {
+    display: flex;
+    align-items: center;
+    margin: var(--space-6) 0;
+    color: var(--gray-400);
+    font-size: var(--font-size-sm);
 }
 
-.wrapper a,
-.wrapper p>a {
-    color: #3e8ef7;
-    font-weight: 600;
+.auth-content .divider::before,
+.auth-content .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--gray-200);
+}
+
+.auth-content .divider::before {
+    margin-right: var(--space-3);
+}
+
+.auth-content .divider::after {
+    margin-left: var(--space-3);
+}
+
+/*------------------------------------------------------------------
+[14. Remember Me Checkbox]
+*/
+.auth-content .form-check {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.auth-content .form-check-input {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--gray-300);
+    border-radius: var(--radius-sm);
+}
+
+.auth-content .form-check-input:checked {
+    background-color: var(--isu-primary);
+    border-color: var(--isu-primary);
+}
+
+.auth-content .form-check-input:focus {
+    box-shadow: 0 0 0 4px rgba(47, 92, 59, 0.1);
+    border-color: var(--isu-primary);
+}
+
+.auth-content .form-check-label {
+    font-size: var(--font-size-sm);
+    color: var(--gray-600);
 }

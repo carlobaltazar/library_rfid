@@ -2,7 +2,7 @@
 // views/layout.view.php
 
 if (!isset($title)) {
-    $title = 'My Application';
+    $title = 'ISU Library';
 }
 require "partials/head.php";
 
@@ -12,7 +12,7 @@ if (in_array($view, ['views/login.view.php', 'views/signup.view.php'])) {
 } else {
     echo '<div class="wrapper">';
     require "partials/side.php";
-    echo '<div id="body" class="active">';
+    echo '<div id="body">';
     require "partials/nav.php";
     require $view;
     echo '</div></div>';

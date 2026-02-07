@@ -11,6 +11,7 @@ Middleware::requireAuth();
 $success = isset($_GET['success']) ? $_GET['success'] : null;
 $error = isset($_GET['error']) ? $_GET['error'] : null;
 $added = isset($_GET['added']) ? (int)$_GET['added'] : 0;
+$updated = isset($_GET['updated']) ? (int)$_GET['updated'] : 0;
 $skipped = isset($_GET['skipped']) ? (int)$_GET['skipped'] : 0;
 
 // Set view variables

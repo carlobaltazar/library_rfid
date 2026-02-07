@@ -1,66 +1,158 @@
 /*------------------------------------------------------------------
-* Bootstrap Simple Admin Template
-* Version: 3.0
-* Author: Alexis Luna
-* Website: https://github.com/alexis-luna/bootstrap-simple-admin-template
+* ISU Library - Sidebar Styles
+* Modern Minimal Design with ISU Brand Colors
 -------------------------------------------------------------------*/
+
 #sidebar {
-    min-width: 250px;
-    max-width: 250px;
-    background: #fff;
-    color: #fff;
-    transition: all 0.3s;
-    border-right: 1px solid #e6ecf5;
+    min-width: var(--sidebar-width);
+    max-width: var(--sidebar-width);
+    background: var(--isu-primary);
+    color: rgba(255, 255, 255, 0.9);
+    transition: all var(--transition-slow);
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    z-index: var(--z-fixed);
+    box-shadow: var(--shadow-lg);
 }
 
 #sidebar.active {
-    margin-left: -250px;
+    margin-left: calc(-1 * var(--sidebar-width));
 }
 
+/* Sidebar Header */
 #sidebar .sidebar-header {
-    padding: .4rem 1rem;
-    border-bottom: 1px solid rgba(101, 109, 119, .16);
-    max-height: 55px;
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    min-height: var(--navbar-height);
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    background: rgba(0, 0, 0, 0.1);
 }
 
+#sidebar .sidebar-header .app-logo {
+    max-height: 40px;
+    width: auto;
+    flex-shrink: 0;
+}
+
+#sidebar .sidebar-header .app-name {
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+    color: var(--white);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Navigation List */
 #sidebar ul.components {
-    padding: 0 0;
+    padding: var(--space-4) 0;
+    margin: 0;
+    list-style: none;
 }
 
 #sidebar ul p {
-    color: #fff;
-    padding: 10px;
+    color: rgba(255, 255, 255, 0.5);
+    padding: var(--space-3) var(--space-5);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 0;
 }
 
-#sidebar ul li a {
-    padding: .8rem 1.5rem;
-    font-size: 1rem;
-    display: block;
+/* Navigation Items */
+#sidebar ul li {
+    margin: var(--space-1) var(--space-3);
 }
 
-#sidebar ul li a .fas {
-    min-width: 20px;
-    margin-right: 5px;
+#sidebar ul li a,
+#sidebar ul li a:link,
+#sidebar ul li a:visited {
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    color: rgba(255, 255, 255, 0.8) !important;
+    transition: all var(--transition-fast);
+    border-radius: var(--radius-md);
+    border-left: 3px solid transparent;
+    text-decoration: none;
+}
+
+#sidebar ul li a .fas,
+#sidebar ul li a .fa,
+#sidebar ul li a .far {
+    width: 20px;
     text-align: center;
+    font-size: 1rem;
+    opacity: 0.9;
+    flex-shrink: 0;
 }
 
+/* Hover State */
 #sidebar ul li a:hover,
-#sidebar ul li a.active {
-    color: #fff;
-    background: #2196F3;
+#sidebar ul li a:focus {
+    color: var(--white) !important;
+    background: rgba(255, 255, 255, 0.1);
+    border-left-color: rgba(255, 255, 255, 0.3);
 }
 
-#sidebar ul li.active>a,
-a[aria-expanded="true"] {
-    color: inherit;
+/* Active State */
+#sidebar ul li a.active,
+#sidebar ul li a.active:link,
+#sidebar ul li a.active:visited,
+#sidebar ul li.active > a,
+#sidebar ul li.active > a:link,
+#sidebar ul li.active > a:visited {
+    color: var(--white) !important;
+    background: rgba(255, 255, 255, 0.15);
+    border-left-color: var(--isu-secondary);
+    font-weight: var(--font-weight-semibold);
+}
+
+#sidebar ul li a.active .fas,
+#sidebar ul li a.active .fa,
+#sidebar ul li a.active .far,
+#sidebar ul li.active > a .fas,
+#sidebar ul li.active > a .fa,
+#sidebar ul li.active > a .far {
+    opacity: 1;
+    color: var(--isu-secondary);
+}
+
+/* Submenu */
+#sidebar ul ul {
+    padding-left: 0;
+    list-style: none;
 }
 
 #sidebar ul ul a {
-    font-size: 1rem;
-    background: #EEEEEE;
+    font-size: var(--font-size-sm);
+    padding-left: calc(var(--space-4) + 20px + var(--space-3));
+    background: rgba(0, 0, 0, 0.1);
+    margin: 0;
+    border-radius: 0;
 }
 
-#sidebar a[data-toggle="collapse"] {
+#sidebar ul ul li {
+    margin: 0;
+}
+
+#sidebar ul ul li a:hover {
+    background: rgba(0, 0, 0, 0.15);
+}
+
+/* Collapse Toggle */
+#sidebar a[data-toggle="collapse"],
+#sidebar a[data-bs-toggle="collapse"] {
     position: relative;
 }
 
@@ -68,9 +160,52 @@ a[aria-expanded="true"] {
     display: block;
     position: absolute;
     top: 50%;
-    right: 20px;
+    right: var(--space-4);
     transform: translateY(-50%);
-    display: none;
+    border: none;
+    content: '\f107';
+    font-family: 'Font Awesome 6 Free';
+    font-weight: 900;
+    font-size: var(--font-size-xs);
+    transition: transform var(--transition-fast);
+}
+
+#sidebar a[aria-expanded="true"] .dropdown-toggle::after,
+#sidebar a[aria-expanded="true"]::after {
+    transform: translateY(-50%) rotate(180deg);
+}
+
+/* Scrollbar Styling */
+#sidebar::-webkit-scrollbar {
+    width: 6px;
+}
+
+#sidebar::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.1);
+}
+
+#sidebar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: var(--radius-full);
+}
+
+#sidebar::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+/* Responsive */
+@media (max-width: 992px) {
+    #sidebar {
+        margin-left: calc(-1 * var(--sidebar-width));
+    }
+
+    #sidebar.active {
+        margin-left: 0;
+    }
+
+    #sidebarCollapse span {
+        display: none;
+    }
 }
 
 @media (max-width: 768px) {

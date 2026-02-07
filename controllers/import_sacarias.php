@@ -2,6 +2,7 @@
 // controllers/import_sacarias.php
 
 use Core\Middleware;
+use Core\Student;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 require 'vendor/autoload.php';
@@ -12,11 +13,103 @@ Middleware::requireAuth();
 $debug = true;
 $logFile = 'sacarias_import_log.txt';
 
+/**
+ * Parse Program/Year/Section string into components
+ * Handles formats like: "BSAB 2", "BSLEA 3", "BSIT. 2A", "BSIT NS (2021-2022) 3A"
+ */
+function parseProgramYearSection($programStr) {
+    // Remove parenthetical info like "(2021-2022)" or "(SY 2021-2022)"
+    $cleaned = preg_replace('/\([^)]+\)/', '', $programStr);
+    $cleaned = trim($cleaned);
+
+    // Try pattern: COURSE YEAR[SECTION] e.g., "BSIT 3A", "BSLEA 4", "BSA 2"
+    // Also handles: "BSIT. 2A", "BSIT-NS 3A"
+    if (preg_match('/^([A-Za-z]+(?:[\.\-\s]*[A-Za-z]*)*)\s*(\d)([A-Za-z]?)$/i', $cleaned, $m)) {
+        // Clean up course name (remove dots, dashes, extra spaces)
+        $course = preg_replace('/[\.\-]/', '', $m[1]);
+        $course = preg_replace('/\s+/', ' ', trim($course));
+        // Extract base course acronym (first word, uppercase)
+        $courseParts = explode(' ', $course);
+        $baseCourse = strtoupper($courseParts[0]);
+
+        return [
+            'course' => $baseCourse,
+            'year' => (int)$m[2],
+            'section' => strtoupper($m[3] ?: 'A')
+        ];
+    }
+
+    // Fallback: extract any number as year, keep course as-is
+    preg_match('/(\d+)/', $programStr, $ym);
+    $year = isset($ym[1]) ? (int)$ym[1] : 1;
+
+    // Try to extract base course from beginning
+    preg_match('/^([A-Za-z]+)/', $cleaned, $cm);
+    $course = isset($cm[1]) ? strtoupper($cm[1]) : $cleaned;
+
+    return [
+        'course' => $course,
+        'year' => $year,
+        'section' => 'A'
+    ];
+}
+
 function logDebug($message) {
     global $debug, $logFile;
     if ($debug) {
         file_put_contents($logFile, date('[Y-m-d H:i:s] ') . $message . "\n", FILE_APPEND);
     }
+}
+
+/**
+ * Dynamically find column indices by matching header names
+ * Supports multiple variations of header names for flexibility
+ */
+function findColumnIndices(array $headerRow, array $headerMappings): array {
+    $indices = [];
+    foreach ($headerRow as $colIndex => $headerValue) {
+        $headerNormalized = strtolower(trim((string)$headerValue));
+        foreach ($headerMappings as $fieldName => $possibleHeaders) {
+            // Skip if this field is already found
+            if (isset($indices[$fieldName])) continue;
+
+            foreach ($possibleHeaders as $possibleHeader) {
+                if (strpos($headerNormalized, strtolower($possibleHeader)) !== false) {
+                    $indices[$fieldName] = $colIndex;
+                    break 2;
+                }
+            }
+        }
+    }
+    return $indices;
+}
+
+/**
+ * Check if a row is a summary/total row that should be skipped
+ */
+function isSummaryRow(array $row): bool {
+    $rowText = strtolower(implode(' ', array_map('strval', $row)));
+
+    // Check for common summary keywords (handle with/without spaces around colon)
+    $summaryKeywords = ['total', 'male:', 'male :', 'female:', 'female :', 'summary', 'grand total', 'sub total', 'sub-total'];
+    foreach ($summaryKeywords as $keyword) {
+        if (strpos($rowText, $keyword) !== false) {
+            return true;
+        }
+    }
+
+    // Check if any cell contains patterns like "Male : 1171" or "Male:1171"
+    if (preg_match('/\b(male|female|total)\s*:\s*\d+/i', $rowText)) {
+        return true;
+    }
+
+    // Check if first column starts with summary keywords
+    $firstCol = trim((string)($row[0] ?? ''));
+    if (preg_match('/^\s*(male|female|total)/i', $firstCol)) {
+        return true;
+    }
+
+    return false;
 }
 
 logDebug("Starting SACARIAS import process");
@@ -47,7 +140,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['excelFile'])) {
         $reader->setReadDataOnly(true); // Only read cell data, not formatting
         
         $spreadsheet = $reader->load($inputFileName);
-        $worksheet = $spreadsheet->getActiveSheet();
+        // Try to get SACARIAS sheet by name, fallback to first sheet
+        $worksheet = $spreadsheet->getSheetByName('SACARIAS') ?? $spreadsheet->getSheet(0);
         logDebug("Excel file loaded successfully, worksheet: " . $worksheet->getTitle());
         
         // Log more details about the Excel structure
@@ -67,11 +161,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['excelFile'])) {
         // Convert to array with numeric indices
         $rows = $worksheet->toArray();
         logDebug("Total rows (including header): " . count($rows));
-        
-        // Remove header row
+
+        // Extract header row for dynamic column detection
+        $headerRow = $rows[0];
         array_shift($rows);
-        logDebug("Header row removed, remaining rows: " . count($rows));
-        
+        logDebug("Header row: " . json_encode($headerRow));
+        logDebug("Data rows remaining: " . count($rows));
+
+        // Define header mappings for SACARIAS format
+        // Supports multiple variations of header names for flexibility across semesters
+        $headerMappings = [
+            'student_id' => ['student number', 'student id', 'rfid', 'id number', 'student no'],
+            'name' => ['name', 'full name', 'student name'],
+            'program' => ['program', 'course', 'program/yr', 'course year', 'course/yr'],
+            'sex' => ['sex', 'gender'],
+        ];
+
+        // Dynamically find column indices by header names
+        $columnIndices = findColumnIndices($headerRow, $headerMappings);
+        logDebug("Detected column indices: " . json_encode($columnIndices));
+
+        // Check if first column is a row number column (No., #, etc.)
+        $firstColHeader = strtolower(trim((string)$headerRow[0]));
+        if (in_array($firstColHeader, ['no', 'no.', '#', 'row', 'sn', 's/n', 'sl', 'sl.'])) {
+            logDebug("First column '{$firstColHeader}' detected as row number column");
+        }
+
+        // Validate required columns are found
+        $requiredFields = ['student_id', 'name', 'program'];
+        $missingFields = [];
+        foreach ($requiredFields as $field) {
+            if (!isset($columnIndices[$field])) {
+                $missingFields[] = $field;
+            }
+        }
+        if (!empty($missingFields)) {
+            throw new Exception("Required columns not found: " . implode(', ', $missingFields) . ". Available headers: " . json_encode($headerRow));
+        }
+
         // Log a few sample rows to verify format
         for ($i = 0; $i < min(3, count($rows)); $i++) {
             logDebug("Sample row " . ($i+1) . ": " . json_encode($rows[$i]));
@@ -125,30 +252,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['excelFile'])) {
         logDebug("Available departments: " . json_encode($deptMap));
         logDebug("Default department ID: " . $defaultDeptId);
         
+        // Initialize Student model for updates
+        $studentModel = new Student($db);
+
         // Process rows from SACARIAS format
         $studentsAdded = 0;
+        $studentsUpdated = 0;
         $studentsSkipped = 0;
-        
+
         foreach ($rows as $index => $row) {
             logDebug("Processing row #" . ($index + 1));
-            
-            // Skip empty rows
-            if (empty($row[0]) || empty($row[1])) {
-                logDebug("Skipping empty row");
+
+            // Skip summary/total rows (e.g., "Male : 1171 Female : 1107 Total : 2278")
+            if (isSummaryRow($row)) {
+                logDebug("Skipping summary row: " . json_encode($row));
                 continue;
             }
-            
+
+            // Extract data using dynamic column indices
+            $studentId = isset($row[$columnIndices['student_id']]) ? trim((string)$row[$columnIndices['student_id']]) : '';
+            $fullname = isset($row[$columnIndices['name']]) ? trim((string)$row[$columnIndices['name']]) : '';
+
+            // Skip empty rows (check essential fields)
+            if (empty($studentId) || empty($fullname)) {
+                logDebug("Skipping row with empty student ID or name");
+                continue;
+            }
+
             try {
-                // Extract data from SACARIAS format
                 // Log the entire row for debugging
                 logDebug("Raw row data: " . json_encode($row));
-                
-                // Assuming columns: Student ID, Full Name, Course-Year-Section, Sex, etc.
-                $studentId = isset($row[0]) ? trim((string)$row[0]) : '';  // Student ID or RFID
-                $fullname = isset($row[1]) ? trim((string)$row[1]) : '';   // Full Name
-                $courseYearSection = isset($row[2]) ? trim((string)$row[2]) : '';
-                $sex = isset($row[3]) ? trim((string)$row[3]) : '';
-                
+
+                // Extract remaining fields using dynamic indices
+                $courseYearSection = isset($row[$columnIndices['program']]) ? trim((string)$row[$columnIndices['program']]) : '';
+                $sex = isset($columnIndices['sex']) && isset($row[$columnIndices['sex']]) ? trim((string)$row[$columnIndices['sex']]) : '';
+
                 logDebug("Extracted: ID='{$studentId}', Name='{$fullname}', Course='{$courseYearSection}', Sex='{$sex}'");
                 
                 // Parse the name (assuming "Last, First Middle" format)
@@ -167,22 +305,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['excelFile'])) {
                     $middlename = implode(' ', $nameParts);
                 }
                 
-                // Extract Year and Section from course string (e.g., "BSIT 3A")
-                $year = 1;  // Default
-                $section = 'A'; // Default
-                $courseName = '';
-                
-                if (!empty($courseYearSection)) {
-                    // Try to match pattern like "BSIT 3A" or "BSIT3A"
-                    if (preg_match('/([A-Za-z]+)\s*(\d+)([A-Za-z]*)/', $courseYearSection, $matches)) {
-                        $courseName = trim($matches[1]);
-                        $year = (int)$matches[2];
-                        $section = empty($matches[3]) ? 'A' : $matches[3];
-                    } else {
-                        // If no pattern match, use the whole string as course name
-                        $courseName = $courseYearSection;
-                    }
-                }
+                // Extract Year and Section from course string using improved parser
+                $parsed = parseProgramYearSection($courseYearSection);
+                $courseName = $parsed['course'];
+                $year = $parsed['year'];
+                $section = $parsed['section'];
+
+                logDebug("Parsed program/year/section: " . json_encode($parsed));
                 
                 // Try to find course_id
                 $course_id = 1; // Default
@@ -240,14 +369,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['excelFile'])) {
                     $checkStmt = $pdo->prepare('SELECT id FROM students WHERE rfid = ?');
                     $checkStmt->execute([$studentId]);
                     $existingStudent = $checkStmt->fetch(PDO::FETCH_ASSOC);
-                    
-                    logDebug("Checking if student exists with RFID '{$studentId}' - Result: " . 
+
+                    logDebug("Checking if student exists with RFID '{$studentId}' - Result: " .
                         ($existingStudent ? "Found (ID: {$existingStudent['id']})" : "Not found"));
-                    
-                    // Only consider exact RFID matches as existing
+
+                    // If student exists, UPDATE their academic info only
                     if ($existingStudent && !empty($studentId)) {
-                        logDebug("Student with RFID '{$studentId}' already exists (ID: {$existingStudent['id']}), skipping");
-                        $studentsSkipped++;
+                        logDebug("Student with RFID '{$studentId}' already exists (ID: {$existingStudent['id']}), updating academic info");
+
+                        try {
+                            $studentModel->updateAcademicInfo($existingStudent['id'], [
+                                'year' => $year,
+                                'course_id' => $course_id,
+                                'section' => $section
+                            ]);
+                            logDebug("SUCCESS! Updated academic info for student ID: {$existingStudent['id']}");
+                            $studentsUpdated++;
+                        } catch (Exception $updateEx) {
+                            logDebug("Error updating student: " . $updateEx->getMessage());
+                            $studentsSkipped++;
+                        }
                         continue;
                     }
                 } catch (Exception $e) {
@@ -357,10 +498,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['excelFile'])) {
             }
         }
         
-        logDebug("Import completed. Added: {$studentsAdded}, Skipped: {$studentsSkipped}");
-        
+        logDebug("Import completed. Added: {$studentsAdded}, Updated: {$studentsUpdated}, Skipped: {$studentsSkipped}");
+
         // Redirect with success message
-        header('Location: ' . BASE_PATH . '/import-students?success=1&added=' . $studentsAdded . '&skipped=' . $studentsSkipped);
+        header('Location: ' . BASE_PATH . '/import-students?success=1&added=' . $studentsAdded . '&updated=' . $studentsUpdated . '&skipped=' . $studentsSkipped);
         exit;
         
     } catch (Exception $e) {

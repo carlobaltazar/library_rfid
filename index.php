@@ -15,6 +15,5 @@ if (session_status() === PHP_SESSION_NONE) {
 // 3. Require the necessary files
 require "core/Auth.php";
 require "core/Middleware.php";
-require "functions.php";
 require "Database.php";
 require "router.php";

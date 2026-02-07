@@ -22,18 +22,27 @@
                     
                     <?php if (isset($_GET['success'])): ?>
                         <div class="alert alert-success">
-                            Import completed successfully!
-                            <?php if (isset($_GET['added']) || isset($_GET['skipped'])): ?>
-                                <br>
-                                <strong><?= isset($_GET['added']) ? (int)$_GET['added'] : 0 ?></strong> students added.
-                                <strong><?= isset($_GET['skipped']) ? (int)$_GET['skipped'] : 0 ?></strong> students skipped (already exist).
-                            <?php endif; ?>
+                            <strong>Import completed successfully!</strong>
+                            <ul class="mb-0 mt-2">
+                                <li><strong><?= isset($_GET['added']) ? (int)$_GET['added'] : 0 ?></strong> new students added</li>
+                                <li><strong><?= isset($_GET['updated']) ? (int)$_GET['updated'] : 0 ?></strong> existing students updated (year/course/section)</li>
+                                <li><strong><?= isset($_GET['skipped']) ? (int)$_GET['skipped'] : 0 ?></strong> students skipped (errors)</li>
+                            </ul>
                         </div>
                     <?php endif; ?>
                     
+                    <div class="alert alert-info">
+                        <strong>How Import Works:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li><strong>New students</strong> (not in database) will be added</li>
+                            <li><strong>Existing students</strong> (matching Student ID) will have their year, course, and section updated</li>
+                            <li>Student names and other data are preserved during updates</li>
+                        </ul>
+                    </div>
+
                     <div class="mb-4">
                         <h5>Select Registrar System</h5>
-                        
+
                         <div class="card mb-3">
                             <div class="card-body">
                                 <h6>Import from SACARIAS</h6>

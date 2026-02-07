@@ -237,17 +237,10 @@ switch ($action) {
 
     case 'index':
     default:
-        $search = $_GET['search'] ?? '';
-        $filters = [
-            'year'       => $_GET['year'] ?? '',
-            'course'     => $_GET['course'] ?? '',
-            'section'    => $_GET['section'] ?? '',
-            'department' => $_GET['department'] ?? '',
-            'sex'        => $_GET['sex'] ?? ''
-        ];
-        $filters = array_filter($filters);
-
-        $students = $studentModel->getAll($filters, $search);
+        // Only load courses and departments for filter dropdowns
+        // Student data is loaded via AJAX (server-side DataTables)
+        $courses     = $courseModel->getAll();
+        $departments = $deptModel->getAll();
 
         $title = 'Students';
         $view  = 'views/students/index.view.php';

@@ -32,12 +32,11 @@
             <label for="year" class="form-label">Year</label>
             <select name="year" class="form-select" required>
                 <option value="">Select Year</option>
-                <?php for ($i = 1; $i <= 5; $i++): ?>
-                    <option value="<?= $i ?>"
-                        <?= (
-                            (isset($_POST['year']) && $_POST['year'] == $i)
-                            || $student['year'] == $i
-                        ) ? 'selected' : '' ?>>
+                <?php
+                    $currentYear = $_POST['year'] ?? $student['year'];
+                    for ($i = 1; $i <= 5; $i++):
+                ?>
+                    <option value="<?= $i ?>" <?= ($currentYear == $i) ? 'selected' : '' ?>>
                         Year <?= $i ?>
                     </option>
                 <?php endfor; ?>
@@ -93,26 +92,12 @@
 
         <div class="mb-3">
             <label for="sex" class="form-label">Sex</label>
+            <?php $currentSex = $_POST['sex'] ?? $student['sex']; ?>
             <select name="sex" class="form-select" required>
                 <option value="">Select Sex</option>
-                <option value="Male"
-                    <?= (
-                        (isset($_POST['sex']) && $_POST['sex'] == 'Male')
-                        || $student['sex'] == 'Male'
-                    ) ? 'selected' : '' ?>
-                >Male</option>
-                <option value="Female"
-                    <?= (
-                        (isset($_POST['sex']) && $_POST['sex'] == 'Female')
-                        || $student['sex'] == 'Female'
-                    ) ? 'selected' : '' ?>
-                >Female</option>
-                <option value="Other"
-                    <?= (
-                        (isset($_POST['sex']) && $_POST['sex'] == 'Other')
-                        || $student['sex'] == 'Other'
-                    ) ? 'selected' : '' ?>
-                >Other</option>
+                <option value="Male" <?= ($currentSex == 'Male') ? 'selected' : '' ?>>Male</option>
+                <option value="Female" <?= ($currentSex == 'Female') ? 'selected' : '' ?>>Female</option>
+                <option value="Other" <?= ($currentSex == 'Other') ? 'selected' : '' ?>>Other</option>
             </select>
         </div>
 

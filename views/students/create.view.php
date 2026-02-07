@@ -32,10 +32,9 @@
             <label for="year" class="form-label">Year</label>
             <select name="year" class="form-select" required>
                 <option value="">Select Year</option>
-                <?php for ($i = 1; $i <= 4; $i++): ?>
-                    <option value="<?= $i ?>" 
-                        <?= (isset($_POST['year']) && $_POST['year'] == $i) ? 'selected' : '' ?>>
-                        <?= $i ?>
+                <?php for ($i = 1; $i <= 5; $i++): ?>
+                    <option value="<?= $i ?>" <?= (isset($_POST['year']) && $_POST['year'] == $i) ? 'selected' : '' ?>>
+                        Year <?= $i ?>
                     </option>
                 <?php endfor; ?>
             </select>

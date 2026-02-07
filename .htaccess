@@ -2,7 +2,7 @@
 RewriteEngine On
 
 # Set the base directory to your subdirectory
-RewriteBase /PHP_template/
+RewriteBase /isu_library/
 
 # Prevent direct access to certain files and directories
 RewriteCond %{REQUEST_FILENAME} !-f

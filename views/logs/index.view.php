@@ -4,37 +4,35 @@
 
     <div class="card mb-4">
         <div class="card-body">
-            <form method="GET" class="row g-3">
-                <!-- NEW: Range selector -->
+            <div class="row g-3">
+                <!-- Range selector -->
                 <div class="col-md-2">
                     <label class="form-label">Range</label>
-                    <select name="range" class="form-select">
-                        <option value=""     <?= ($range === '')     ? 'selected' : '' ?>>Custom</option>
-                        <option value="day"  <?= ($range === 'day')  ? 'selected' : '' ?>>Day</option>
-                        <option value="week" <?= ($range === 'week') ? 'selected' : '' ?>>Week</option>
-                        <option value="month"<?= ($range === 'month')? 'selected' : '' ?>>Month</option>
+                    <select id="filterRange" class="form-select">
+                        <option value="" selected>All Time</option>
+                        <option value="day">Today</option>
+                        <option value="week">Last 7 Days</option>
+                        <option value="month">Last 30 Days</option>
+                        <option value="custom">Custom</option>
                     </select>
                 </div>
 
-                <!-- Existing date filters (used when range = Custom or overridden by user) -->
+                <!-- Date filters -->
                 <div class="col-md-2">
                     <label class="form-label">Date From</label>
-                    <input type="date" name="date_from" class="form-control" 
-                           value="<?= htmlspecialchars($filters['date_from']) ?>">
+                    <input type="date" id="filterDateFrom" class="form-control" value="">
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Date To</label>
-                    <input type="date" name="date_to" class="form-control" 
-                           value="<?= htmlspecialchars($filters['date_to']) ?>">
+                    <input type="date" id="filterDateTo" class="form-control" value="">
                 </div>
 
                 <div class="col-md-2">
                     <label class="form-label">Program</label>
-                    <select name="program" class="form-select">
+                    <select id="filterProgram" class="form-select">
                         <option value="">All Programs</option>
                         <?php foreach ($programs as $program): ?>
-                            <option value="<?= htmlspecialchars($program['program']) ?>" 
-                                <?= ($filters['program'] === $program['program']) ? 'selected' : '' ?>>
+                            <option value="<?= htmlspecialchars($program['program']) ?>">
                                 <?= htmlspecialchars($program['program']) ?>
                             </option>
                         <?php endforeach; ?>
@@ -43,61 +41,48 @@
 
                 <div class="col-md-2">
                     <label class="form-label">Department</label>
-                    <select name="department" class="form-select">
+                    <select id="filterDepartment" class="form-select">
                         <option value="">All Departments</option>
                         <?php foreach ($departments as $dept): ?>
-                            <option value="<?= htmlspecialchars($dept['department']) ?>"
-                                <?= ($filters['department'] === $dept['department']) ? 'selected' : '' ?>>
+                            <option value="<?= htmlspecialchars($dept['department']) ?>">
                                 <?= htmlspecialchars($dept['department']) ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
                 </div>
 
-                <!-- NEW: Filter by IN/OUT -->
+                <!-- Filter by IN/OUT -->
                 <div class="col-md-2">
                     <label class="form-label">Log Type</label>
-                    <select name="type" class="form-select">
+                    <select id="filterType" class="form-select">
                         <option value="">All</option>
-                        <option value="in"  <?= ($filters['type'] === 'in')  ? 'selected' : '' ?>>IN</option>
-                        <option value="out" <?= ($filters['type'] === 'out') ? 'selected' : '' ?>>OUT</option>
+                        <option value="in">IN</option>
+                        <option value="out">OUT</option>
                     </select>
-                </div>
-
-                <div class="col-md-2 d-flex align-items-end">
-                    <button type="submit" class="btn btn-primary w-100">Apply</button>
                 </div>
 
                 <!-- Print Filtered Button -->
                 <div class="col-md-12">
-                    <a href="<?= BASE_PATH ?>/logs/print?
-                        date_from=<?= urlencode($filters['date_from']) ?>&
-                        date_to=<?= urlencode($filters['date_to']) ?>&
-                        program=<?= urlencode($filters['program']) ?>&
-                        department=<?= urlencode($filters['department']) ?>&
-                        type=<?= urlencode($filters['type']) ?>&
-                        "
-                       class="btn btn-secondary"
-                    >
+                    <a href="#" id="printFilteredBtn" class="btn btn-secondary">
                        Print Filtered
                     </a>
                 </div>
-            </form>
+            </div>
         </div>
     </div>
 
-    <!-- NEW: Subtle Summary: total logs, male/female who actually entered -->
-    <div class="alert alert-info">
-        <strong>Total Logs:</strong> <?= $count ?> &nbsp;|&nbsp;
-        <strong>Male (IN):</strong> <?= $maleCount ?> &nbsp;|&nbsp;
-        <strong>Female (IN):</strong> <?= $femaleCount ?> &nbsp;|&nbsp;
-        <strong>All (IN):</strong> <?= ($maleCount + $femaleCount) ?>
+    <!-- Summary Stats -->
+    <div class="alert alert-info" id="summaryStats">
+        <strong>Total Logs:</strong> <span id="statTotal">0</span> &nbsp;|&nbsp;
+        <strong>Male (IN):</strong> <span id="statMaleIn">0</span> &nbsp;|&nbsp;
+        <strong>Female (IN):</strong> <span id="statFemaleIn">0</span> &nbsp;|&nbsp;
+        <strong>All (IN):</strong> <span id="statAllIn">0</span>
     </div>
 
     <div class="card">
         <div class="card-body">
             <div class="table-responsive">
-                <table class="table table-striped">
+                <table id="logsTable" class="table table-striped" style="width:100%">
                     <thead>
                         <tr>
                             <th>Date &amp; Time</th>
@@ -109,19 +94,109 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach ($logs as $log): ?>
-                            <tr>
-                                <td><?= date('Y-m-d H:i:s', strtotime($log['timestamp'])) ?></td>
-                                <td><?= htmlspecialchars($log['firstname'] . ' ' . $log['lastname']) ?></td>
-                                <td><?= htmlspecialchars($log['rfid']) ?></td>
-                                <td><?= htmlspecialchars($log['program']) ?></td>
-                                <td><?= htmlspecialchars($log['department']) ?></td>
-                                <td><?= htmlspecialchars(ucfirst($log['type'])) ?></td>
-                            </tr>
-                        <?php endforeach; ?>
                     </tbody>
                 </table>
             </div>
         </div>
     </div>
 </div>
+
+<?php
+$basePath = BASE_PATH;
+$pageScript = <<<JS
+\$(document).ready(function() {
+    // Initialize DataTable
+    var table = \$('#logsTable').DataTable({
+        processing: true,
+        serverSide: true,
+        ajax: {
+            url: '{$basePath}/logs/api',
+            data: function(d) {
+                d.range = \$('#filterRange').val();
+                d.date_from = \$('#filterDateFrom').val();
+                d.date_to = \$('#filterDateTo').val();
+                d.program = \$('#filterProgram').val();
+                d.department = \$('#filterDepartment').val();
+                d.type = \$('#filterType').val();
+            },
+            dataSrc: function(json) {
+                // Update summary stats
+                if (json.stats) {
+                    var maleIn = parseInt(json.stats.male_in) || 0;
+                    var femaleIn = parseInt(json.stats.female_in) || 0;
+                    \$('#statTotal').text(json.recordsFiltered);
+                    \$('#statMaleIn').text(maleIn);
+                    \$('#statFemaleIn').text(femaleIn);
+                    \$('#statAllIn').text(maleIn + femaleIn);
+                }
+                return json.data;
+            }
+        },
+        pageLength: 25,
+        lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+        order: [[0, 'desc']],
+        columns: [
+            { data: 'timestamp' },
+            { data: 'student_name' },
+            { data: 'rfid' },
+            { data: 'program' },
+            { data: 'department' },
+            { data: 'type' }
+        ],
+        language: {
+            processing: '<div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>',
+            emptyTable: 'No logs found for the selected filters'
+        }
+    });
+
+    // Handle range change
+    \$('#filterRange').on('change', function() {
+        var range = \$(this).val();
+        var today = new Date();
+        var dateFrom, dateTo;
+
+        if (range === 'day') {
+            dateFrom = dateTo = today.toISOString().split('T')[0];
+        } else if (range === 'week') {
+            dateTo = today.toISOString().split('T')[0];
+            var weekAgo = new Date(today);
+            weekAgo.setDate(today.getDate() - 7);
+            dateFrom = weekAgo.toISOString().split('T')[0];
+        } else if (range === 'month') {
+            dateTo = today.toISOString().split('T')[0];
+            var monthAgo = new Date(today);
+            monthAgo.setMonth(today.getMonth() - 1);
+            dateFrom = monthAgo.toISOString().split('T')[0];
+        }
+
+        if (range) {
+            \$('#filterDateFrom').val(dateFrom);
+            \$('#filterDateTo').val(dateTo);
+        }
+        table.ajax.reload();
+    });
+
+    // Reload table when filters change
+    \$('#filterDateFrom, #filterDateTo, #filterProgram, #filterDepartment, #filterType').on('change', function() {
+        // Clear range if custom dates are set
+        if (\$(this).attr('id') === 'filterDateFrom' || \$(this).attr('id') === 'filterDateTo') {
+            \$('#filterRange').val('');
+        }
+        table.ajax.reload();
+    });
+
+    // Update print link with current filters
+    \$('#printFilteredBtn').on('click', function(e) {
+        e.preventDefault();
+        var params = new URLSearchParams({
+            date_from: \$('#filterDateFrom').val(),
+            date_to: \$('#filterDateTo').val(),
+            program: \$('#filterProgram').val(),
+            department: \$('#filterDepartment').val(),
+            type: \$('#filterType').val()
+        });
+        window.open('{$basePath}/logs/print?' + params.toString(), '_blank');
+    });
+});
+JS;
+?>
